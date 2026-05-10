@@ -72,7 +72,7 @@ func stopCouch(cli *client.Client, ctx context.Context, containerID string) {
 
 func TestMain(m *testing.M) {
 	ctx := context.Background()
-	cli, err := client.NewClientWithOpts(client.FromEnv)
+	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
 		panic(err)
 	}
