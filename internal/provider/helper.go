@@ -61,13 +61,13 @@ func (d *docModel) UnmarshalJSON(data []byte) error {
 		d.Id = id
 		delete(doc, "_id")
 	} else {
-		return fmt.Errorf("Unable to read _id from JSON")
+		return fmt.Errorf("unable to read _id from JSON")
 	}
 	if rev, ok := doc["_rev"].(string); ok {
 		d.Rev = rev
 		delete(doc, "_rev")
 	} else {
-		return fmt.Errorf("Unable to read _rev from JSON")
+		return fmt.Errorf("unable to read _rev from JSON")
 	}
 	v, err := json.Marshal(doc)
 	if err != nil {

@@ -104,7 +104,7 @@ func (r *documentResource) Create(ctx context.Context, req resource.CreateReques
 	db := r.client.DB(data.Database.ValueString())
 	if data.Id.IsNull() || data.Id.IsUnknown() {
 		// post to db and update rev afterwards
-		docId, rev, err := db.CreateDoc(ctx, data.Doc.StringValue.ValueString())
+		docId, rev, err := db.CreateDoc(ctx, data.Doc.ValueString())
 		if err != nil {
 			resp.Diagnostics.Append(wrapKivikError(
 				fmt.Sprintf("Unable to create document in database %s", data.Database.String()),
@@ -114,7 +114,7 @@ func (r *documentResource) Create(ctx context.Context, req resource.CreateReques
 		data.Id = types.StringValue(docId)
 		data.Rev = types.StringValue(rev)
 	} else {
-		rev, err := db.Put(ctx, data.Id.ValueString(), data.Doc.StringValue.ValueString())
+		rev, err := db.Put(ctx, data.Id.ValueString(), data.Doc.ValueString())
 		if err != nil {
 			resp.Diagnostics.Append(wrapKivikError(
 				fmt.Sprintf("Unable to create document %s in database %s", data.Id.String(), data.Database.String()),
@@ -176,7 +176,7 @@ func (r *documentResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	db := r.client.DB(plan.Database.ValueString())
-	rev, err := db.Put(ctx, plan.Id.ValueString(), plan.Doc.StringValue.ValueString(), kivik.Param("rev", state.Rev.ValueString()))
+	rev, err := db.Put(ctx, plan.Id.ValueString(), plan.Doc.ValueString(), kivik.Param("rev", state.Rev.ValueString()))
 	if err != nil {
 		resp.Diagnostics.Append(wrapKivikError(
 			fmt.Sprintf("Unable to update document %s in database %s", plan.Id.String(), plan.Database.String()),

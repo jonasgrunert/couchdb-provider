@@ -90,7 +90,7 @@ func (p *CouchDBProvider) Configure(ctx context.Context, req provider.ConfigureR
 	}
 
 	if config.Password.IsUnknown() {
-		resp.Diagnostics.AddAttributeError(path.Root("password"), "Unkown CouchDB Password", "The provider needs a known CouchDB Password specified via password")
+		resp.Diagnostics.AddAttributeError(path.Root("password"), "Unknown CouchDB Password", "The provider needs a known CouchDB Password specified via password")
 	}
 
 	if resp.Diagnostics.HasError() {
