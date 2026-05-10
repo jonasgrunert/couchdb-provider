@@ -5,7 +5,9 @@ package provider
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
 	"os"
 	"testing"
 	"time"
@@ -18,10 +20,15 @@ import (
 
 func startCouch(cli *client.Client, ctx context.Context, tag string) string {
 	image_tag := fmt.Sprintf("docker.io/library/couchdb:%s", tag)
-	_, err := cli.ImagePull(ctx, image_tag, image.PullOptions{})
+	out, err := cli.ImagePull(ctx, image_tag, image.PullOptions{})
 	if err != nil {
 		log.Fatal(err)
 	}
+	// Must read the response body to completion for the pull to finish.
+	if _, err := io.Copy(io.Discard, out); err != nil {
+		log.Fatal(err)
+	}
+	out.Close()
 	port := nat.Port("5984/tcp")
 	resp, err := cli.ContainerCreate(
 		ctx,
@@ -54,6 +61,21 @@ func startCouch(cli *client.Client, ctx context.Context, tag string) string {
 	return containerID
 }
 
+func waitForCouch(url string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		resp, err := http.Get(url)
+		if err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				return nil
+			}
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return fmt.Errorf("CouchDB did not become ready within %s", timeout)
+}
+
 func stopCouch(cli *client.Client, ctx context.Context, containerID string) {
 	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
@@ -77,6 +99,10 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	id := startCouch(cli, ctx, "latest")
+	if err := waitForCouch("http://localhost:5984/_up", 60*time.Second); err != nil {
+		stopCouch(cli, ctx, id)
+		log.Fatal(err)
+	}
 	exitCode := m.Run()
 	stopCouch(cli, ctx, id)
 	os.Exit(exitCode)

@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 func wrapKivikError(summary string, err error) diag.Diagnostic {
@@ -115,7 +114,6 @@ func createMembers(ctx context.Context, source kivik.Members) (basetypes.ObjectV
 	if diags != nil {
 		return types.ObjectNull(typeMap), diags
 	}
-	tflog.Error(ctx, "formattedNames", map[string]interface{}{"names": formattedNames})
 	formattedRoles, diags := types.ListValueFrom(ctx, types.StringType, source.Roles)
 	if diags != nil {
 		return types.ObjectNull(typeMap), diags
