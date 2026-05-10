@@ -17,7 +17,7 @@ import (
 )
 
 func startCouch(cli *client.Client, ctx context.Context, tag string) string {
-	image_tag := fmt.Sprintf("couchdb:%s", tag)
+	image_tag := fmt.Sprintf("docker.io/library/couchdb:%s", tag)
 	_, err := cli.ImagePull(ctx, image_tag, image.PullOptions{})
 	if err != nil {
 		log.Fatal(err)
