@@ -109,6 +109,10 @@ func (r *databaseSecurityResource) Create(ctx context.Context, req resource.Crea
 		return
 	}
 	err := db.SetSecurity(ctx, security)
+	resp.Diagnostics.Append(populateMembersFromSecurity(ctx, security, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.Append(wrapKivikError(fmt.Sprintf("Unable to update security object in database %s", data.Database.String()), err))
 	}
@@ -132,16 +136,11 @@ func (r *databaseSecurityResource) Read(ctx context.Context, req resource.ReadRe
 		))
 		return
 	}
-	admins, diags := createMembers(ctx, security.Admins)
-	resp.Diagnostics.Append(diags...)
-	members, diags := createMembers(ctx, security.Members)
-	resp.Diagnostics.Append(diags...)
+	resp.Diagnostics.Append(populateMembersFromSecurity(ctx, security, &data)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	data.Admins = admins
-	data.Members = members
-	resp.Diagnostics.Append(resp.State.Set(ctx, data)...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *databaseSecurityResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -162,6 +161,10 @@ func (r *databaseSecurityResource) Update(ctx context.Context, req resource.Upda
 	err := db.SetSecurity(ctx, security)
 	if err != nil {
 		resp.Diagnostics.Append(wrapKivikError(fmt.Sprintf("Unable to update security object in database %s", data.Database.String()), err))
+	}
+	resp.Diagnostics.Append(populateMembersFromSecurity(ctx, security, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

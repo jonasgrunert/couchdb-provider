@@ -105,21 +105,41 @@ func parseMemberType(ctx context.Context, target *kivik.Members, data *types.Obj
 	return diags
 }
 
-func createMembers(ctx context.Context, source kivik.Members) (basetypes.ObjectValue, diag.Diagnostics) {
+func createMembersArray(ctx context.Context, arr *[]string) (basetypes.ListValue, diag.Diagnostics) {
+	if arr == nil || *arr == nil || len(*arr) == 0 {
+		return basetypes.NewListNull(types.StringType), diag.Diagnostics{}
+	}
+	return basetypes.NewListValueFrom(ctx, types.StringType, *arr)
+}
+
+func createMembers(ctx context.Context, source *kivik.Members) (basetypes.ObjectValue, diag.Diagnostics) {
 	typeMap := map[string]attr.Type{
 		"names": types.ListType{ElemType: types.StringType},
 		"roles": types.ListType{ElemType: types.StringType},
 	}
-	formattedNames, diags := types.ListValueFrom(ctx, types.StringType, source.Names)
-	if diags != nil {
-		return types.ObjectNull(typeMap), diags
-	}
-	formattedRoles, diags := types.ListValueFrom(ctx, types.StringType, source.Roles)
-	if diags != nil {
-		return types.ObjectNull(typeMap), diags
-	}
 	val := make(map[string]attr.Value)
+	formattedNames, diags := createMembersArray(ctx, &source.Names)
+	if diags.HasError() {
+		return basetypes.NewObjectNull(typeMap), diags
+	}
+	formattedRoles, diags := createMembersArray(ctx, &source.Roles)
+	if diags.HasError() {
+		return basetypes.NewObjectNull(typeMap), diags
+	}
 	val["names"] = formattedNames
 	val["roles"] = formattedRoles
-	return types.ObjectValue(typeMap, val)
+	return basetypes.NewObjectValue(typeMap, val)
+}
+
+func populateMembersFromSecurity(ctx context.Context, security *kivik.Security, data *DatabaseSecurityResourceModel) diag.Diagnostics {
+	var diags diag.Diagnostics
+	admins, d := createMembers(ctx, &security.Admins)
+	diags.Append(d...)
+	members, d := createMembers(ctx, &security.Members)
+	diags.Append(d...)
+	if !diags.HasError() {
+		data.Admins = admins
+		data.Members = members
+	}
+	return diags
 }

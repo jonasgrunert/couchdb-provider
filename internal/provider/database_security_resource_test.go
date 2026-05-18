@@ -114,7 +114,7 @@ func membersToTF(name string, members *kivik.Members) string {
 }
 
 func listToTF(name string, list []string) string {
-	if list == nil {
+	if len(list) == 0 {
 		return ""
 	}
 	b, err := json.Marshal(list)
@@ -125,21 +125,19 @@ func listToTF(name string, list []string) string {
 }
 
 func membersToMatch(member *kivik.Members) knownvalue.Check {
-	return knownvalue.ObjectExact(map[string]knownvalue.Check{
-		"names": listToMatch(member.Names),
-		"roles": listToMatch(member.Roles),
-	})
-
+	check := make(map[string]knownvalue.Check)
+	check["names"] = listToMatch(&member.Names)
+	check["roles"] = listToMatch(&member.Roles)
+	return knownvalue.ObjectExact(check)
 }
 
-func listToMatch(list []string) knownvalue.Check {
-	if len(list) == 0 {
+func listToMatch(list *[]string) knownvalue.Check {
+	if list == nil || *list == nil || len(*list) == 0 {
 		return knownvalue.Null()
 	}
 	checks := make([]knownvalue.Check, 0)
-	for _, n := range list {
+	for _, n := range *list {
 		checks = append(checks, knownvalue.StringExact(n))
 	}
-
 	return knownvalue.ListExact(checks)
 }
